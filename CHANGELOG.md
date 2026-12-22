@@ -18,6 +18,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - GSettings schema and install targets
 
 ### Fixed
+- Keep keyboard focus in Favorites and Locations during automatic refreshes when the list stays in the same order
 - Quick Settings integration now uses the GNOME Shell quick settings instance instead of calling a missing method on the exported class
 - Removed invalid `-y` flag from `disconnect` (AdGuard VPN CLI does not accept it)
 - Account state now refreshes alongside connection state so login/logout and free-plan warnings stay accurate

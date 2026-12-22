@@ -19,6 +19,10 @@ function stripAnsi(text) {
 	return text.replace(/\x1b\[[0-9;]*m/g, "");
 }
 
+function formatLocation(location) {
+	return `${location.city}, ${location.country} (${location.ping}ms)`;
+}
+
 function formatDuration(ms) {
 	if (!ms || ms < 0) {
 		return "";
@@ -582,9 +586,16 @@ const VPNIndicator = GObject.registerClass(
 		}
 
 		_buildFavorites() {
-			this._favoritesSubmenu.menu.removeAll();
-
 			const favorites = this._service.favoriteLocations;
+			if (
+				this._favoriteNames?.length === favorites.length &&
+				favorites.every((name, i) => name === this._favoriteNames[i])
+			) {
+				return;
+			}
+
+			this._favoriteNames = favorites;
+			this._favoritesSubmenu.menu.removeAll();
 			if (!favorites.length) {
 				const empty = new PopupMenu.PopupMenuItem("No favorites set", {
 					reactive: false,
@@ -601,6 +612,25 @@ const VPNIndicator = GObject.registerClass(
 		}
 
 		_buildLocations(locations) {
+			// Keep the focused row when a refresh only changes the ping.
+			const rows = this._locationRows;
+			if (
+				rows?.length === locations.length &&
+				locations.every(
+					({ city, country }, i) =>
+						city === rows[i].city && country === rows[i].country,
+				)
+			) {
+				locations.forEach((location, i) => {
+					if (rows[i].ping !== location.ping) {
+						rows[i].item.label.set_text(formatLocation(location));
+						rows[i].ping = location.ping;
+					}
+				});
+				return;
+			}
+
+			this._locationRows = [];
 			this._locationsSubmenu.menu.removeAll();
 
 			if (!locations.length) {
@@ -612,12 +642,12 @@ const VPNIndicator = GObject.registerClass(
 			}
 
 			for (const location of locations) {
-				const label = `${location.city}, ${location.country} (${location.ping}ms)`;
-				const item = new PopupMenu.PopupMenuItem(label);
+				const item = new PopupMenu.PopupMenuItem(formatLocation(location));
 				item.connect("activate", () =>
 					this._service.connectLocation(location.city),
 				);
 				this._locationsSubmenu.menu.addMenuItem(item);
+				this._locationRows.push({ ...location, item });
 			}
 		}
 
